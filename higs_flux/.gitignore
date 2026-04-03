@@ -1,0 +1,4 @@
+__pycache__/
+status/__pycache__/
+*.pyc
+status/flux_status_server.log

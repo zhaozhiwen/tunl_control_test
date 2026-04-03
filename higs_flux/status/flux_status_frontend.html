@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIGS Flux Measurement Status</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121933;
+      --panel-2: #1a2345;
+      --text: #e8ecf8;
+      --muted: #9aa6c7;
+      --border: #2a3563;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #0a0f1f, #10162d);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    .subtitle { color: var(--muted); margin-bottom: 24px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: rgba(18, 25, 51, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .step-list { display: grid; gap: 12px; }
+
+    .step {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .step-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .step-title { font-weight: 700; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pending { background: rgba(154,166,199,0.15); color: #d5dcf3; }
+    .running { background: rgba(58,160,255,0.18); color: #91c9ff; }
+    .success { background: rgba(41,195,106,0.18); color: #8be3ae; }
+    .warning { background: rgba(240,180,41,0.18); color: #ffd57f; }
+    .blocked { background: rgba(255,93,115,0.18); color: #ff98a7; }
+
+    .step-detail, .step-message {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.96rem;
+    }
+
+    .step-message {
+      color: #d6def8;
+      font-size: 0.92rem;
+    }
+
+    .controls { display: grid; gap: 12px; }
+
+    button, select, input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #0f1630;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.96rem;
+    }
+
+    button {
+      cursor: pointer;
+      background: linear-gradient(180deg, #1f6feb, #1557bf);
+      border: none;
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: #172247;
+      border: 1px solid var(--border);
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .log {
+      background: #0b1126;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 200px;
+      max-height: 320px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      color: #d9e2ff;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #101833;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .plot-panel {
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #0f1630;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .plot-frame {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #0b1126;
+      overflow: hidden;
+      min-height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .plot-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .image-links {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .image-links a {
+      color: #9cc7ff;
+      text-decoration: none;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .grid, .summary, .status-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Flux Measurement Status</h1>
+    <div class="subtitle">Live status page backed by <code>flux_status.json</code> and a small local Python server.</div>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>Step status</h2>
+        <div class="step-list" id="stepList"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Control panel</h2>
+        <div class="summary">
+          <div class="stat">
+            <div class="stat-label">Current step</div>
+            <div class="stat-value" id="currentStep">-</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Run state</div>
+            <div class="stat-value" id="runState">-</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Last updated</div>
+            <div class="stat-value" id="updatedAt">-</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <label style="display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:#0f1630;">
+            <input id="autoRunToggle" type="checkbox" style="width:auto; margin:0;" />
+            <span>Auto run all steps</span>
+          </label>
+          <div class="small" id="runModeText">Current mode: step-by-step</div>
+          <select id="stepSelect"></select>
+          <div class="status-row">
+            <select id="statusSelect">
+              <option value="pending">Pending</option>
+              <option value="running">Running</option>
+              <option value="success">Success</option>
+              <option value="warning">Warning</option>
+              <option value="blocked">Blocked</option>
+            </select>
+            <input id="messageInput" type="text" placeholder="Optional step message" />
+          </div>
+          <button id="applyBtn">Update selected step</button>
+          <button id="runNextBtn">Run next step</button>
+          <button class="secondary" id="resetBtn">Reset all steps</button>
+        </div>
+
+        <p class="small">
+          This page refreshes automatically every 2 seconds from the local server.
+          You can also update the JSON status file from Python during a run.
+        </p>
+
+        <h3>Run log</h3>
+        <div class="log" id="logBox"></div>
+
+        <div class="plot-panel">
+          <strong>Latest combined fit plot</strong>
+          <div class="small">This preview auto-refreshes with the newest measurement output.</div>
+          <div class="plot-frame">
+            <img id="combinedPlot" src="fit_outputs/all_quadratic_fits_combined.png" alt="All quadratic fits combined plot" />
+          </div>
+        </div>
+
+        <div class="image-links">
+          <strong>Current result files</strong>
+          <a href="fit_outputs/all_quadratic_fits_combined.png" target="_blank">Open combined plot</a>
+          <a href="fit_outputs/quadratic_a_comparison.png" target="_blank">Quadratic a comparison</a>
+          <a href="fit_outputs/quadratic_b_comparison.png" target="_blank">Quadratic b comparison</a>
+          <a href="fit_outputs/fit_summary.csv" target="_blank">Fit summary CSV</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const stepList = document.getElementById('stepList');
+    const stepSelect = document.getElementById('stepSelect');
+    const currentStep = document.getElementById('currentStep');
+    const runState = document.getElementById('runState');
+    const updatedAt = document.getElementById('updatedAt');
+    const logBox = document.getElementById('logBox');
+    const statusSelect = document.getElementById('statusSelect');
+    const messageInput = document.getElementById('messageInput');
+    const autoRunToggle = document.getElementById('autoRunToggle');
+    const runModeText = document.getElementById('runModeText');
+    const runNextBtn = document.getElementById('runNextBtn');
+    const combinedPlot = document.getElementById('combinedPlot');
+
+    let currentData = null;
+
+    function cap(text) {
+      if (!text) return '-';
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function apiUrl(path) {
+      return new URL(path, window.location.href).toString();
+    }
+
+    function assetUrl(path, cacheKey) {
+      const url = new URL(path, window.location.href);
+      url.searchParams.set('t', cacheKey || Date.now());
+      return url.toString();
+    }
+
+    async function fetchStatus() {
+      const response = await fetch(apiUrl('/api/status') + `?t=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Failed to load status (${response.status})`);
+      return await response.json();
+    }
+
+    function render(data) {
+      currentData = data;
+      stepList.innerHTML = data.steps.map(step => `
+        <div class="step">
+          <div class="step-top">
+            <div class="step-title">Step ${step.id}: ${step.title}</div>
+            <div class="badge ${step.status}">${cap(step.status)}</div>
+          </div>
+          <div class="step-detail">${step.detail}</div>
+          <div class="step-message">${step.message || ''}</div>
+        </div>
+      `).join('');
+
+      stepSelect.innerHTML = data.steps.map(step =>
+        `<option value="${step.id}">Step ${step.id}: ${step.title}</option>`
+      ).join('');
+
+      currentStep.textContent = data.current_step;
+      runState.textContent = cap(data.run_state);
+      updatedAt.textContent = data.updated_at || '-';
+      autoRunToggle.checked = Boolean(data.auto_run_all);
+      runModeText.textContent = `Current mode: ${data.auto_run_all ? 'auto run all steps' : 'step-by-step'}`;
+      logBox.textContent = (data.log || []).join('\n');
+      logBox.scrollTop = logBox.scrollHeight;
+      combinedPlot.src = assetUrl('/fit_outputs/all_quadratic_fits_combined.png', data.updated_at || Date.now());
+    }
+
+    async function refresh() {
+      try {
+        const data = await fetchStatus();
+        render(data);
+      } catch (error) {
+        runState.textContent = 'Offline';
+        updatedAt.textContent = '-';
+        logBox.textContent = `Error loading status: ${error.message}\n\nMake sure you opened the page from the local server:\nhttp://127.0.0.1:8765/status/flux_status_frontend.html`;
+      }
+    }
+
+    async function postJson(url, payload) {
+      const response = await fetch(apiUrl(url), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || 'Request failed');
+      }
+      render(data.status);
+    }
+
+    document.getElementById('applyBtn').addEventListener('click', async () => {
+      try {
+        await postJson('/api/update-step', {
+          step_id: Number(stepSelect.value),
+          status: statusSelect.value,
+          message: messageInput.value.trim() || undefined
+        });
+        messageInput.value = '';
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    autoRunToggle.addEventListener('change', async () => {
+      try {
+        await postJson('/api/set-mode', {
+          auto_run_all: autoRunToggle.checked
+        });
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    runNextBtn.addEventListener('click', async () => {
+      try {
+        await postJson('/api/run-next', {});
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+      try {
+        await postJson('/api/reset', {});
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
